@@ -342,20 +342,20 @@ function drawBoughtCrystal(doc, packed, printedBy) {
         ['Tel No', row.mobile_no || '', 'First Value', money(row.first_amount), true],
       ];
       let y = 62;
-      lines.forEach(([leftLabel, leftValue, rightLabel, rightValue, moneyLine]) => {
+      lines.forEach(([leftLabel, leftValue, rightLabel, rightValue]) => {
         labelValue(doc, leftLabel, leftValue, 32, y, 109, 190);
-        labelValue(doc, rightLabel, rightValue, 362, y, moneyLine ? 78 : 180, moneyLine ? 132 : 70, moneyLine ? 'right' : 'left');
+        labelValue(doc, rightLabel, rightValue, 348, y, 64, 150);
         y += 12;
       });
       if (row.address) {
         labelValue(doc, '', row.address, 32, y, 109, 190);
-        labelValue(doc, 'Final Value', money(row.amount), 362, y, 78, 132, 'right');
+        labelValue(doc, 'Final Value', money(row.amount), 348, y, 64, 150);
         y += 12;
         labelValue(doc, 'Location', row.location || '', 32, y, 109, 190);
         y += 12;
       } else {
         labelValue(doc, 'Location', row.location || '', 32, y, 109, 190);
-        labelValue(doc, 'Final Value', money(row.amount), 362, y, 78, 132, 'right');
+        labelValue(doc, 'Final Value', money(row.amount), 348, y, 64, 150);
         y += 12;
       }
       top = y + 6;

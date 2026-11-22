@@ -397,7 +397,7 @@ app.get('/api/dashboard', auth, (req, res) => {
     waiting: db.prepare(
       `SELECT doc_no, name, nic, job_type, location, date, total_amount, rider_name
        FROM client_header WHERE status = 0 AND reject = 0${ownSql}
-       ORDER BY date DESC, doc_no DESC LIMIT 6`
+       ORDER BY date DESC, doc_no DESC`
     ).all(...own),
     arrivals: db.prepare(
       `SELECT doc_no, code, name, nic, job_type, location, total_amount, rider_name, mobile_no, created_by, date
@@ -456,7 +456,7 @@ app.get('/api/clients', auth, permit('clients', 'cashier', 'history'), (req, res
   const riderSql = names ? ` AND LOWER(TRIM(rider_name)) IN (${names.map(() => '?').join(', ') || 'NULL'})` : '';
   const rows = db.prepare(
     `SELECT doc_no, agent_name, rider_name, mobile_no, date, name, nic, location, total_amount, job_type, status, reject
-     FROM client_header WHERE status = ? AND reject = 0${riderSql} ORDER BY code DESC`
+     FROM client_header WHERE status = ? AND reject = 0${riderSql} ORDER BY date DESC, code DESC`
   ).all(status, ...(names || []));
   res.json(rows);
 });
