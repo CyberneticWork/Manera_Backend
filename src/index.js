@@ -159,7 +159,7 @@ app.get('/api/acl', auth, permit('acl'), (_req, res) => {
 });
 
 app.put('/api/acl', auth, permit('acl:update'), (req, res) => {
-  const saved = acl.saveMatrix(req.body.roles || {});
+  const saved = acl.saveMatrix(req.body.roles || {}, { cashierDateSeen: Boolean(req.body.cashierDateSeen) });
   biz.audit(req.user.username, 'ACL', '*', 'Update access list');
   res.json(saved);
 });
@@ -754,10 +754,42 @@ function loadOpenJob(where, value) {
   ).get(value);
 }
 
+function cashierDateAllowed(req, date) {
+  if (acl.can(req.user.group, ['cashierDate'])) return /^\d{4}-\d{2}-\d{2}$/.test(String(date || ''));
+  return biz.withinCashierDays(date);
+}
+
+function canChangeCashierDays(user) {
+  return (user.group === 'Admin' || user.group === 'SAdmin') && acl.can(user.group, ['cashierDate:update']);
+}
+
+app.get('/api/cashier/date-limit', auth, permit('cashier', 'commission'), (req, res) => {
+  res.json({
+    days: biz.cashierDateDays(),
+    bypass: acl.can(req.user.group, ['cashierDate']),
+    canChange: canChangeCashierDays(req.user),
+  });
+});
+
+app.put('/api/cashier/date-limit', auth, (req, res) => {
+  if (req.user.group !== 'Admin' && req.user.group !== 'SAdmin') {
+    return res.status(403).json({ error: 'Only an admin can change the cashier days' });
+  }
+  if (!acl.can(req.user.group, ['cashierDate:update'])) {
+    return res.status(403).json({ error: 'Your access list does not include this action' });
+  }
+  const days = Math.floor(Number(req.body.days));
+  if (!Number.isFinite(days) || days < 1 || days > 365) {
+    return res.status(400).json({ error: 'Enter a number of days from 1 to 365' });
+  }
+  biz.setSetting('cashier_date_days', String(days));
+  res.json({ days, bypass: acl.can(req.user.group, ['cashierDate']), canChange: true });
+});
+
 app.get('/api/cashier/lookup', auth, permit('cashier'), (req, res) => {
   const date = req.query.date || today();
-  if (!biz.withinSevenDays(date)) {
-    return res.status(400).json({ error: 'Please select a date within the last 7 days', jobNo: null });
+  if (!cashierDateAllowed(req, date)) {
+    return res.status(400).json({ error: biz.cashierDateMessage(), jobNo: null });
   }
   let header = null;
   if (req.query.nic) header = loadOpenJob('nic', String(req.query.nic).trim());
@@ -783,7 +815,7 @@ app.get('/api/cashier/lookup', auth, permit('cashier'), (req, res) => {
 
 app.get('/api/cashier/job-no', auth, permit('cashier'), (req, res) => {
   const date = req.query.date || today();
-  if (!biz.withinSevenDays(date)) return res.status(400).json({ error: 'Please select a date within the last 7 days' });
+  if (!cashierDateAllowed(req, date)) return res.status(400).json({ error: biz.cashierDateMessage() });
   res.json(biz.nextJobNo(date));
 });
 
@@ -792,7 +824,7 @@ app.post('/api/cashier/finalize', auth, permit('cashier:create'), asyncRoute((re
   const date = req.body.date || today();
   const amount = num(req.body.amount);
   if (!docNo) bad('Job number is required');
-  if (!biz.withinSevenDays(date)) bad('Please select a date within the last 7 days');
+  if (!cashierDateAllowed(req, date)) bad(biz.cashierDateMessage());
   if (amount <= 0) bad('Last value should be entered and confirmed before finalize');
   const header = db.prepare('SELECT * FROM client_header WHERE doc_no = ? AND reject = 0').get(docNo);
   if (!header) return res.status(404).json({ error: 'Job not found' });

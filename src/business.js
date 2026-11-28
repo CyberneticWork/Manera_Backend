@@ -46,11 +46,27 @@ function nextJobNo(dateStr) {
   return { jobNo: `${ymd}0${code}`, code };
 }
 
-function withinSevenDays(dateStr) {
+function cashierDateDays() {
+  const days = Math.floor(Number(setting('cashier_date_days', '7')));
+  if (!Number.isFinite(days) || days < 1 || days > 365) return 7;
+  return days;
+}
+
+function cashierDateMessage(days = cashierDateDays()) {
+  return `Please select a date within the last ${days} days`;
+}
+
+function withinCashierDays(dateStr, days = cashierDateDays()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ''))) return false;
   const selected = new Date(`${dateStr}T00:00:00`);
-  const start = new Date(`${addDays(today(), -7)}T00:00:00`);
+  if (Number.isNaN(selected.getTime())) return false;
+  const start = new Date(`${addDays(today(), -days)}T00:00:00`);
   const end = new Date(`${today()}T00:00:00`);
   return selected >= start && selected <= end;
+}
+
+function withinSevenDays(dateStr) {
+  return withinCashierDays(dateStr);
 }
 
 function setting(key, fallback = '') {
@@ -122,6 +138,9 @@ module.exports = {
   agentCommission,
   nextDocNo,
   nextJobNo,
+  cashierDateDays,
+  cashierDateMessage,
+  withinCashierDays,
   withinSevenDays,
   setting,
   setSetting,

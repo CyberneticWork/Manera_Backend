@@ -2,11 +2,11 @@
   "name": "goldstore-api",
   "version": "1.0.0",
   "private": true,
-  "description": "Gold Store API — Node.js backend for the web and React Native app",
+  "description": "Gold Store API \u2014 Node.js backend for the web and React Native app",
   "main": "src/index.js",
   "scripts": {
-    "start": "node src/index.js",
-    "dev": "node --watch src/index.js",
+    "start": "node init && node src/index.js",
+    "dev": "node init && node --watch src/index.js",
     "db:push": "prisma db push",
     "postinstall": "prisma generate"
   },
